@@ -668,6 +668,7 @@ function keepBoxScroll(root){
 }
 function render(){
   inRender=true; try{ renderInner(); } finally { inRender=false; }
+  document.dispatchEvent(new Event("kq-render"));
 }
 function renderInner(){
   const a=document.activeElement, fid=a?.id, sel=[a?.selectionStart,a?.selectionEnd];
@@ -1452,7 +1453,8 @@ async function boot(){
   }
 }
 applyDay();
-boot().then(()=>{ if(location.hash==="#login"&&!isHost){ modal={kind:"login"}; loginMsg=""; renderModal(); setTimeout(()=>$("#lg-email")?.focus(),0); } });
+window.kq={ isHost:()=>isHost, openLogin:()=>{ modal={kind:"login"}; loginMsg=""; renderModal(); setTimeout(()=>$("#lg-email")?.focus(),0); } };
+boot().then(()=>{ import("./title.js").catch(()=>{}); if(location.hash==="#login"&&!isHost){ modal={kind:"login"}; loginMsg=""; renderModal(); setTimeout(()=>$("#lg-email")?.focus(),0); } });
 </script>
 </body>
 </html>
