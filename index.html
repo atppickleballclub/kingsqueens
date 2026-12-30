@@ -411,7 +411,7 @@ const personKey=n=>String(n||"").trim().toLowerCase().replace(/\s+/g," ");
 const validRating=r=>Number.isFinite(r)&&r>=1&&r<=8;
 const okRating=r=>r===0||validRating(r);   // 0 = no DUPR rating
 const hasR=v=>v!=null&&v!=="";
-const parseG=v=>{ v=String(v??"").trim().toLowerCase().replace(/[().]/g,""); return /^(m|male|man|men|boy|gent|guy|king)$/.test(v)?"M":/^(f|w|female|woman|women|girl|lady|queen)$/.test(v)?"F":""; };
+const parseG=v=>{ v=String(v??"").trim().toLowerCase().replace(/[().]/g,""); return /^(m|k|male|man|men|boy|gent|guy|king)$/.test(v)?"M":/^(f|w|q|female|woman|women|girl|lady|queen)$/.test(v)?"F":""; };
 
 let rnd=Math.random;
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -905,7 +905,7 @@ function hostView(){
   if(!s||past){
     left=`<section class="card"><h2>${past?"Past session":"Start a session"}</h2>
       ${past?`<p>You're looking at ${esc(fmtDate(s.date))}.</p><div class="row"><button class="btn" data-act="toCurrent">Back to current session</button></div>`:
-      `<p>Start check-in, then load this week's players (OpenSports CSV or a screenshot). Players check themselves in by entering their DUPR rating on the Players tab.</p>
+      `<p>Start check-in, then load this week's players from a screenshot of the OpenSports list. Players check themselves in by entering their DUPR rating on the Players tab.</p>
       <div class="row" style="align-items:end"><label class="f" style="min-width:170px">Date<select id="dateMode" data-keep>
         <option value="today" ${dateMode==="today"?"selected":""}>Today (${esc(shortDate(todayISO()))})</option>
         <option value="pick" ${dateMode==="pick"?"selected":""}>Choose a date…</option></select></label>
@@ -938,12 +938,8 @@ function checkinCard(s,before){
   const noG=[...here].filter(id=>!gOf(s,id)).map(id=>pName(s,id));
   return `<section class="card"><h2>${before?`Check-in · ${esc(shortDate(s.date))}`:"Who's playing"}</h2>
     ${before?`<h3 style="margin-top:6px">1. Load players</h3>
-    <p>Load the OpenSports attendee list. A Gender (or M/F) column sets Kings and Queens; otherwise tap K or Q beside each name. Players then check in by entering their rating on the Players tab.</p>
-    <div class="row"><label class="btn small" for="csvFile" style="cursor:pointer">Choose CSV file</label><input id="csvFile" type="file" accept=".csv,text/csv,text/plain" hidden><span class="dupr">or paste it below</span></div>
-    <textarea id="csvWeek" data-keep placeholder="First Name,Last Name,Gender" style="margin-top:8px"></textarea>
-    <div class="row" style="margin-top:8px"><button class="btn primary small" data-act="csvWeek">Load this list</button></div>
-    <div class="shotrow"><div><b>No CSV?</b> Use screenshots of the names instead.</div>
-      <label class="btn small" for="shotFile" style="cursor:pointer">Choose screenshot</label><input id="shotFile" type="file" accept="image/*" multiple hidden></div>
+    <p>Take a screenshot of the OpenSports attendee list and choose it here. You can choose several screenshots at once for a long list. Check the names it finds, then tap K or Q beside anyone not set yet. Players then check in by entering their rating on the Players tab.</p>
+    <div class="row"><label class="btn primary small" for="shotFile" style="cursor:pointer">Choose screenshot</label><input id="shotFile" type="file" accept="image/*" multiple hidden></div>
     <h3>2. Check who's here</h3>
     <p>Players tick on when they enter their rating. Tap a name to tick or untick it.</p>`
     :`<p>Changes apply from the next round. Untick anyone who leaves; tick or add a late arrival and they start on the bottom court.</p>`}
@@ -1227,9 +1223,6 @@ document.addEventListener("change",async e=>{
       modal={kind:"ocr",text:[prev.trim(),names.join("\n")].filter(Boolean).join("\n"),err:names.length?"":"Couldn't find any names in that picture. Try a closer screenshot of just the names."};
     }catch(err){ console.error(err); modal={kind:"ocr",text:prev,err:"Couldn't read the screenshot here. Check your internet connection (the text reader loads the first time) and try again, or type the names in the box."}; }
     renderModal(); return; }
-  if(t.id==="csvFile"&&t.files?.[0]){ const f=t.files[0];
-    if(/\.xlsx?$/i.test(f.name)){ toast("That's an Excel file. Save it as CSV first, or open it and copy the rows in."); t.value=""; return; }
-    const txt=await f.text(); const ta=$("#csvWeek"); if(ta) ta.value=txt; t.value=""; toast(`Loaded ${f.name}. Press Load this list.`); return; }
   if(t.dataset.rf&&isHost){ const id=t.dataset.rid; let v=t.value.trim();
     const n=parseFloat(v.replace(",",".")); v=v===""?null:(okRating(n)?Math.round(n*1000)/1000:undefined);
     if(v===undefined){ toast("Rating must be between 1.000 and 8.000. Leave it blank for no DUPR."); render(); return; }
@@ -1405,7 +1398,7 @@ function matchSaved(name){
   return null;
 }
 function ocrLines(text){ return text.split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>{
-  let g=""; const gm=l.match(/^(.*?)[\s,]+\(?(m|f|male|female)\)?$/i); if(gm){ l=gm[1].trim(); g=parseG(gm[2]); }
+  let g=""; const gm=l.match(/^(.*?)[\s,]+\(?(m|f|k|q|male|female|king|queen)\)?$/i); if(gm){ l=gm[1].trim(); g=parseG(gm[2]); }
   const m=l.match(/^(.*?)[\s,]+([1-8][.,]\d{1,3})$/); const name=(m?m[1]:l).trim();
   const hit=matchSaved(name); return {name:hit?hit.p.name:name,typed:name,g:g||hit?.p.g||"",how:hit?.how||"new"}; }); }
 function ocrPreview(text){
@@ -1422,7 +1415,7 @@ function ocrModal(){
     <p class="dupr">The first time takes a little longer while the text reader loads.</p></div></div>`;
   const hasList=Object.keys(SESS.roster||{}).length>0;
   return `<div class="modal-bg"><div class="modal wide" role="dialog" aria-modal="true"><h2>Names from your screenshot</h2>
-    <p class="muted" style="margin-top:0">Check the list. Fix any spelling and delete anything that isn't a player, one name per line. Add “, M” or “, F” after a new name to set it.</p>
+    <p class="muted" style="margin-top:0">Check the list. Fix any spelling and delete anything that isn't a player, one name per line. Add “, K” or “, Q” after a new name to set it.</p>
     ${m.err?`<div class="msg bad">${esc(m.err)}</div>`:""}
     <div class="ocrgrid"><textarea id="ocr-t" data-keep spellcheck="false">${esc(m.text||"")}</textarea><div id="ocr-prev">${ocrPreview(m.text||"")}</div></div>
     <div class="row" style="margin-top:10px">
@@ -1453,7 +1446,9 @@ async function boot(){
   }
 }
 applyDay();
-window.kq={ isHost:()=>isHost, openLogin:()=>{ modal={kind:"login"}; loginMsg=""; renderModal(); setTimeout(()=>$("#lg-email")?.focus(),0); } };
+window.kq={ isHost:()=>isHost, email:()=>userEmail, reason:()=>hostReason,
+  logout:()=>{ if(MODE==="demo"){ isHost=false; ls.del("kq-demo-host"); render(); return; } store.A.signOut(store.auth); },
+  openLogin:()=>{ modal={kind:"login"}; loginMsg=""; renderModal(); setTimeout(()=>$("#lg-email")?.focus(),0); } };
 boot().then(()=>{ import("./title.js").catch(()=>{}); if(location.hash==="#login"&&!isHost){ modal={kind:"login"}; loginMsg=""; renderModal(); setTimeout(()=>$("#lg-email")?.focus(),0); } });
 </script>
 </body>
